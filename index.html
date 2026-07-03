@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Examen Infectología — Residencia Medicina Interna</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root {
+    --blue:#2E75B6; --dark:#1F3864; --light:#D9E8F6; --gray:#F2F2F2;
+    --green:#2e7d32; --green-bg:#e8f5e9; --red:#c62828; --red-bg:#ffebee;
+    --amber:#C65911; --amber-bg:#fff3e0; --purple:#7030A0; --purple-bg:#f0e6f7;
+    --text:#333; --muted:#777;
+  }
+  html,body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; background:#eef2f7; color:var(--text); line-height:1.5; }
+  .app { max-width:560px; margin:0 auto; min-height:100vh; background:#fff; display:flex; flex-direction:column; }
+
+  .hdr { background:var(--dark); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:10; }
+  .hdr-logo { width:38px; height:38px; background:#fff; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .hdr-logo svg { width:26px; height:26px; }
+  .hdr-txt { flex:1; }
+  .hdr-txt h1 { font-size:15px; font-weight:600; line-height:1.2; }
+  .hdr-txt p { font-size:11px; opacity:.8; margin-top:2px; }
+  .timer { font-size:16px; font-weight:700; padding:5px 10px; border-radius:8px; background:rgba(255,255,255,.15); font-variant-numeric:tabular-nums; display:none; }
+  .timer.show { display:block; }
+  .timer.warn { background:var(--red); animation:pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.6;} }
+
+  .progress-wrap { height:4px; background:var(--gray); }
+  .progress-bar { height:100%; background:var(--blue); width:0%; transition:width .3s; }
+
+  .screen { flex:1; padding:24px 20px; display:none; }
+  .screen.active { display:block; }
+
+  .reg-title { font-size:22px; font-weight:700; color:var(--dark); margin-bottom:6px; }
+  .reg-sub { font-size:14px; color:var(--muted); margin-bottom:24px; }
+  .field { margin-bottom:20px; }
+  .field label { display:block; font-size:13px; font-weight:600; color:var(--dark); margin-bottom:8px; }
+  .field input { width:100%; padding:14px; font-size:16px; border:1.5px solid #ccc; border-radius:10px; outline:none; transition:border .2s; }
+  .field input:focus { border-color:var(--blue); }
+  .grade-opts { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .grade-opt { padding:14px 8px; text-align:center; border:1.5px solid #ccc; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; transition:all .15s; user-select:none; }
+  .grade-opt.sel { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .info-box { background:var(--light); border-radius:10px; padding:14px 16px; font-size:13px; color:var(--dark); margin-bottom:16px; }
+  .info-box b { display:block; margin-bottom:4px; }
+  .info-box ul { margin:6px 0 0 18px; }
+  .info-box li { margin-bottom:3px; }
+  .warn-box { background:var(--amber-bg); border-left:3px solid var(--amber); border-radius:0 8px 8px 0; padding:12px 14px; font-size:13px; color:#7a3f08; margin-bottom:24px; }
+
+  .btn { width:100%; padding:16px; font-size:16px; font-weight:600; border:none; border-radius:12px; cursor:pointer; transition:transform .1s,opacity .2s; }
+  .btn:active { transform:scale(.98); }
+  .btn-primary { background:var(--blue); color:#fff; }
+  .btn-primary:disabled { opacity:.4; cursor:not-allowed; }
+  .btn-dark { background:var(--dark); color:#fff; }
+  .btn-outline { background:#fff; color:var(--blue); border:1.5px solid var(--blue); }
+  .btn-amber { background:var(--amber); color:#fff; }
+  .btn-sm { padding:12px; font-size:14px; }
+
+  .q-counter { font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; }
+  .q-topic { display:inline-block; font-size:11px; background:var(--light); color:var(--dark); padding:3px 10px; border-radius:20px; margin-bottom:14px; font-weight:600; }
+  .q-topic.sct { background:var(--purple-bg); color:var(--purple); }
+  .q-text { font-size:16px; color:var(--text); margin-bottom:20px; line-height:1.55; }
+  .q-vignette { background:var(--gray); border-left:3px solid var(--blue); padding:12px 14px; border-radius:0 8px 8px 0; margin-bottom:16px; font-size:15px; color:#444; }
+  .sct-block { background:var(--purple-bg); border-radius:10px; padding:12px 14px; margin-bottom:14px; font-size:14px; }
+  .sct-block .lbl { font-size:11px; font-weight:700; color:var(--purple); text-transform:uppercase; letter-spacing:.5px; display:block; margin-bottom:3px; }
+  .sct-block .val { color:#333; margin-bottom:10px; }
+  .sct-block .val:last-child { margin-bottom:0; }
+  .opts { display:flex; flex-direction:column; gap:10px; }
+  .opt { padding:14px 16px; border:1.5px solid #ddd; border-radius:12px; font-size:15px; cursor:pointer; transition:all .15s; display:flex; gap:12px; align-items:flex-start; }
+  .opt:active { background:var(--gray); }
+  .opt.sel { border-color:var(--blue); background:var(--light); }
+  .opt-letter { font-weight:700; color:var(--blue); flex-shrink:0; width:20px; }
+  .opt.sel .opt-letter { color:var(--dark); }
+  .sct-opts { display:flex; flex-direction:column; gap:8px; }
+  .sct-opt { padding:12px 14px; border:1.5px solid #ddd; border-radius:12px; font-size:14px; cursor:pointer; display:flex; gap:12px; align-items:center; transition:all .15s; }
+  .sct-opt.sel { border-color:var(--purple); background:var(--purple-bg); }
+  .sct-val { font-weight:700; color:var(--purple); width:32px; text-align:center; flex-shrink:0; }
+  .nav-btns { display:flex; gap:10px; margin-top:24px; }
+  .nav-btns .btn { flex:1; }
+  .map-link { text-align:center; margin-top:16px; }
+  .map-link button { background:none; border:none; color:var(--blue); font-size:13px; font-weight:600; cursor:pointer; text-decoration:underline; }
+
+  .nav-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:9px; margin:16px 0; }
+  .nav-cell { aspect-ratio:1; display:flex; align-items:center; justify-content:center; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; border:1.5px solid #ddd; transition:all .15s; }
+  .nav-cell.answered { background:var(--green-bg); border-color:var(--green); color:var(--green); }
+  .nav-cell.pending { background:var(--red-bg); border-color:var(--red); color:var(--red); }
+  .nav-cell.current { outline:3px solid var(--blue); outline-offset:1px; }
+  .nav-cell.sct-cell { border-style:dashed; }
+  .nav-legend { display:flex; gap:14px; justify-content:center; margin:12px 0; font-size:12px; flex-wrap:wrap; }
+  .nav-legend span { display:flex; align-items:center; gap:6px; }
+  .nav-legend .dot { width:12px; height:12px; border-radius:3px; }
+
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:flex-end; justify-content:center; z-index:100; }
+  .modal-overlay.show { display:flex; }
+  .modal { background:#fff; width:100%; max-width:560px; border-radius:20px 20px 0 0; padding:24px 20px; max-height:85vh; overflow-y:auto; animation:slideUp .25s ease; }
+  @keyframes slideUp { from{transform:translateY(100%);} to{transform:translateY(0);} }
+  .modal h3 { font-size:18px; color:var(--dark); margin-bottom:6px; }
+  .modal p.sub { font-size:13px; color:var(--muted); margin-bottom:8px; }
+
+  .result-hero { text-align:center; padding:20px 0; }
+  .score-big { font-size:56px; font-weight:800; line-height:1; }
+  .score-status { font-size:18px; font-weight:700; margin-top:8px; }
+  .score-detail { font-size:14px; color:var(--muted); margin-top:12px; }
+  .result-card { background:var(--gray); border-radius:12px; padding:16px; margin:20px 0; }
+  .result-row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #ddd; font-size:14px; }
+  .result-row:last-child { border-bottom:none; }
+  .result-row b { color:var(--dark); }
+  .breakdown { margin:20px 0; }
+  .breakdown h3 { font-size:14px; color:var(--dark); margin-bottom:10px; }
+  .topic-bar { margin-bottom:10px; }
+  .topic-bar-label { display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px; }
+  .topic-bar-track { height:8px; background:#ddd; border-radius:4px; overflow:hidden; }
+  .topic-bar-fill { height:100%; border-radius:4px; }
+
+  .rev-title { font-size:20px; font-weight:700; color:var(--dark); margin-bottom:4px; }
+  .rev-sub { font-size:13px; color:var(--muted); margin-bottom:20px; }
+  .rev-item { border:1.5px solid #eee; border-radius:12px; padding:16px; margin-bottom:14px; }
+  .rev-item.ok { border-left:4px solid var(--green); }
+  .rev-item.partial { border-left:4px solid var(--amber); }
+  .rev-item.bad { border-left:4px solid var(--red); }
+  .rev-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .rev-num { font-size:13px; font-weight:700; color:var(--dark); }
+  .rev-badge { font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px; }
+  .rev-badge.ok { background:var(--green-bg); color:var(--green); }
+  .rev-badge.partial { background:var(--amber-bg); color:var(--amber); }
+  .rev-badge.bad { background:var(--red-bg); color:var(--red); }
+  .rev-topic { font-size:11px; color:var(--muted); margin-bottom:6px; }
+  .rev-q { font-size:14px; color:var(--text); margin-bottom:10px; font-weight:500; }
+  .rev-opt { font-size:13px; padding:8px 12px; border-radius:8px; margin-bottom:6px; display:flex; gap:8px; }
+  .rev-opt .l { font-weight:700; flex-shrink:0; }
+  .rev-opt.correct { background:var(--green-bg); color:var(--green); font-weight:600; }
+  .rev-opt.chosen-wrong { background:var(--red-bg); color:var(--red); }
+  .rev-opt.neutral { color:#666; }
+  .rev-just { background:#f8f9fa; border-radius:8px; padding:12px; font-size:12.5px; color:#444; margin-top:10px; line-height:1.5; }
+  .rev-just b { color:var(--dark); }
+  .sct-scale-mini { display:flex; gap:4px; margin:8px 0; }
+  .sct-scale-mini .sc { flex:1; text-align:center; font-size:10px; padding:4px 2px; border-radius:4px; background:#eee; color:#666; }
+  .sct-scale-mini .sc.consensus { background:var(--green); color:#fff; font-weight:700; }
+  .sct-scale-mini .sc.chosen { outline:2px solid var(--purple); }
+
+  .footer-note { font-size:11px; color:var(--muted); text-align:center; margin-top:16px; padding-bottom:20px; }
+  .spacer { height:12px; }
+  .back-bar { position:sticky; top:0; background:#fff; padding:10px 0; margin-bottom:8px; z-index:5; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <div class="hdr-logo">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="30" r="8" fill="#2E75B6"/><circle cx="28" cy="45" r="8" fill="#1F3864"/>
+        <circle cx="72" cy="45" r="8" fill="#1F3864"/><circle cx="35" cy="68" r="8" fill="#5BA3D9"/>
+        <circle cx="65" cy="68" r="8" fill="#5BA3D9"/>
+        <line x1="50" y1="30" x2="28" y2="45" stroke="#2E75B6" stroke-width="3"/>
+        <line x1="50" y1="30" x2="72" y2="45" stroke="#2E75B6" stroke-width="3"/>
+        <line x1="28" y1="45" x2="35" y2="68" stroke="#2E75B6" stroke-width="3"/>
+        <line x1="72" y1="45" x2="65" y2="68" stroke="#2E75B6" stroke-width="3"/>
+        <line x1="35" y1="68" x2="65" y2="68" stroke="#2E75B6" stroke-width="3"/>
+      </svg>
+    </div>
+    <div class="hdr-txt"><h1>Hospital Belga</h1><p>Residencia Medicina Interna · Infectología</p></div>
+    <div class="timer" id="timer">15:00</div>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+  <div class="screen active" id="screen-reg">
+    <div class="reg-title">Examen de Infectología</div>
+    <div class="reg-sub">Evaluación sumativa del módulo · 20 MCQ + 5 SCT · 25 ítems</div>
+    <div class="field">
+      <label>Nombre completo</label>
+      <input type="text" id="inpName" placeholder="Ej. Edson Vela" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Grado académico</label>
+      <div class="grade-opts">
+        <div class="grade-opt" data-grade="R1">R1</div>
+        <div class="grade-opt" data-grade="R2">R2</div>
+        <div class="grade-opt" data-grade="R3">R3</div>
+      </div>
+    </div>
+    <div class="info-box">
+      <b>Instrucciones</b>
+      <ul>
+        <li>20 preguntas de selección múltiple + 5 de concordancia de scripts (SCT).</li>
+        <li>Orden de preguntas y opciones aleatorizado por intento.</li>
+        <li>MCQ: 1 punto. SCT: 2 pts (consenso), 1 pt (adyacente), 0 (lejano). Máximo 30 pts.</li>
+        <li>Nota aprobatoria: 60%.</li>
+      </ul>
+    </div>
+    <div class="warn-box"><b>⏱ Tiempo límite: 15 minutos.</b> El examen se cierra y califica automáticamente al agotarse. Administra tu tiempo: los SCT requieren lectura cuidadosa.</div>
+    <button class="btn btn-primary" id="btnStart" disabled>Iniciar examen</button>
+  </div>
+
+  <div class="screen" id="screen-exam">
+    <div class="q-counter" id="qCounter">Pregunta 1 de 25</div>
+    <div class="q-topic" id="qTopic">Sepsis</div>
+    <div id="qBody"></div>
+    <div class="nav-btns">
+      <button class="btn btn-outline" id="btnPrev">Anterior</button>
+      <button class="btn btn-primary" id="btnNext">Siguiente</button>
+    </div>
+    <div class="map-link"><button id="btnShowMap">Ver mapa de preguntas</button></div>
+    <div class="footer-note" id="answeredNote"></div>
+  </div>
+
+  <div class="screen" id="screen-result">
+    <div class="result-hero">
+      <div class="score-big" id="scoreBig">0%</div>
+      <div class="score-status" id="scoreStatus"></div>
+      <div class="score-detail" id="scoreDetail"></div>
+    </div>
+    <div class="result-card">
+      <div class="result-row"><span>Residente</span><b id="rName"></b></div>
+      <div class="result-row"><span>Grado</span><b id="rGrade"></b></div>
+      <div class="result-row"><span>Fecha</span><b id="rDate"></b></div>
+      <div class="result-row"><span>MCQ correctas</span><b id="rMcq"></b></div>
+      <div class="result-row"><span>Puntos SCT</span><b id="rSct"></b></div>
+      <div class="result-row"><span>Puntaje total</span><b id="rTotal"></b></div>
+    </div>
+    <div class="breakdown">
+      <h3>Desempeño por tema</h3>
+      <div id="topicBreakdown"></div>
+    </div>
+    <button class="btn btn-amber" id="btnReview">Respuestas — ver revisión detallada</button>
+    <div class="spacer"></div>
+    <button class="btn btn-dark" id="btnPdf">Descargar PDF para firmar</button>
+    <div class="spacer"></div>
+    <button class="btn btn-outline" id="btnRestart">Nuevo examen</button>
+    <div class="footer-note">Hospital Belga — Jefatura de Residentes y Enseñanza<br>Dr. Luis Rodríguez · Jefe de Enseñanza</div>
+  </div>
+
+  <div class="screen" id="screen-review">
+    <div class="back-bar"><button class="btn btn-outline btn-sm" id="btnBackResult">← Volver a resultados</button></div>
+    <div class="rev-title">Revisión de respuestas</div>
+    <div class="rev-sub" id="revSub"></div>
+    <div id="reviewList"></div>
+    <button class="btn btn-dark" id="btnPdf2">Descargar PDF para firmar</button>
+    <div class="footer-note">MCQ: correcta en verde, tu error en rojo. SCT: consenso del panel en verde, tu elección marcada.</div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="mapModal">
+  <div class="modal">
+    <h3 id="mapTitle">Mapa de preguntas</h3>
+    <p class="sub" id="mapSub"></p>
+    <div class="nav-legend">
+      <span><span class="dot" style="background:var(--green)"></span>Respondida</span>
+      <span><span class="dot" style="background:var(--red)"></span>Falta</span>
+      <span><span class="dot" style="background:#fff;border:1.5px dashed #999"></span>SCT</span>
+    </div>
+    <div class="nav-grid" id="navGrid"></div>
+    <button class="btn btn-primary" id="btnJumpFirstPending" style="display:none;">Ir a la primera pregunta faltante</button>
+    <div class="spacer"></div>
+    <button class="btn btn-dark" id="btnFinishAnyway">Finalizar examen</button>
+    <div class="spacer"></div>
+    <button class="btn btn-outline" id="btnCloseMap">Seguir respondiendo</button>
+  </div>
+</div>
+
+<script>
+// ═══ CONFIGURACIÓN ════════════════════════════════════════════════════════════
+const TIME_LIMIT = 15 * 60;   // segundos. Ajustable.
+const PASS_PCT = 60;
+
+// ═══ BANCO MCQ (20) ═══════════════════════════════════════════════════════════
+const MCQ = [
+  { topic:"Sepsis", vignette:"Mujer de 74 años, diabética, con fiebre 38.8°C, FC 112, FR 22, PA 92/58, confusión y disuria de 3 días. Leucocitos 18.000.",
+    text:"¿Cuál es la conducta inicial de mayor prioridad?",
+    opts:["Solicitar TC de abdomen antes de iniciar antibiótico","Tomar hemocultivos y urocultivo, iniciar antibiótico empírico y reanimación con fluidos dentro de la primera hora","Esperar el resultado del urocultivo para dirigir el antibiótico","Iniciar noradrenalina antes que fluidos"],
+    correct:1, just:"En sepsis con hipotensión, cada hora de retraso del antibiótico aumenta la mortalidad. Secuencia: cultivos + antibiótico empírico + reanimación con cristaloides en la primera hora (Surviving Sepsis Campaign 2021)." },
+  { topic:"Sepsis / SAMR", vignette:"Varón de 52 años, usuario de hemodiálisis por catéter, fiebre y hemocultivos positivos para S. aureus resistente a meticilina (SAMR).",
+    text:"¿Cuál es el antibiótico empírico de elección?",
+    opts:["Cefazolina","Vancomicina","Ceftriaxona","Ampicilina-sulbactam"],
+    correct:1, just:"En bacteriemia por SAMR, la vancomicina es primera línea. Cefazolina y ceftriaxona no cubren SAMR. Daptomicina o linezolid son alternativas según foco y CMI (IDSA)." },
+  { topic:"Sepsis / SAMR", vignette:"Neumonía por SAMR, CMI de vancomicina 2 µg/mL, sin mejoría tras 72 h de vancomicina en dosis adecuadas.",
+    text:"¿Cuál es la mejor alternativa terapéutica?",
+    opts:["Duplicar la dosis de vancomicina","Cambiar a linezolid","Agregar rifampicina","Cambiar a daptomicina"],
+    correct:1, just:"En neumonía por SAMR con CMI ≥2 o falla clínica se prefiere linezolid por su penetración pulmonar. La daptomicina se inactiva por el surfactante y NO se usa en neumonía." },
+  { topic:"Neumonía", vignette:"Varón de 58 años, fumador, NAC, FR 20, SatO2 94%, CURB-65 de 1 punto, consolidación lobar.",
+    text:"¿Qué conducta es la más apropiada respecto al sitio de manejo?",
+    opts:["Manejo ambulatorio estricto porque el CURB-65 es 1","Considerar hospitalización u observación por la SatO2 límite pese al CURB-65 bajo","Alta con azitromicina sin controles","UCI directa"],
+    correct:1, just:"El CURB-65 es apoyo, no reemplaza el juicio clínico. Una SatO2 de 94% no está capturada en el score y justifica observación u hospitalización (ATS/IDSA 2019)." },
+  { topic:"Neumonía", vignette:"Mujer de 40 años con neumonía, hiponatremia, diarrea, elevación de transaminasas y mala respuesta a betalactámicos.",
+    text:"¿Cuál es el agente causal más probable?",
+    opts:["Streptococcus pneumoniae","Legionella pneumophila","Mycoplasma pneumoniae","Klebsiella pneumoniae"],
+    correct:1, just:"Neumonía + hiponatremia + síntomas gastrointestinales + disfunción hepática con falla de betalactámicos sugiere Legionella. Requiere macrólido o fluoroquinolona respiratoria." },
+  { topic:"Neumonía", vignette:"Derrame pleural paraneumónico. Toracocentesis: pH 7.05, glucosa 40 mg/dL, LDH elevada.",
+    text:"¿Cuál es la conducta indicada?",
+    opts:["Continuar solo con antibiótico","Colocar tubo de drenaje pleural","Repetir toracocentesis en 48 h","Corticoides sistémicos"],
+    correct:1, just:"Derrame paraneumónico complicado (pH<7.20, glucosa<60, o empiema) requiere drenaje con tubo torácico además del antibiótico." },
+  { topic:"ITU", vignette:"Mujer de 68 años, sonda vesical permanente, sin fiebre ni síntomas, urocultivo con >100.000 UFC de E. coli.",
+    text:"¿Cuál es la conducta correcta?",
+    opts:["Tratar con ciprofloxacino 7 días","No tratar: bacteriuria asintomática","Tratar con nitrofurantoína","Retirar la sonda y tratar siempre"],
+    correct:1, just:"La bacteriuria asintomática NO se trata (salvo embarazo o previo a procedimiento urológico invasivo). Tratarla genera resistencia sin beneficio (IDSA 2019)." },
+  { topic:"ITU", vignette:"Varón de 45 años con pielonefritis, urocultivo con Klebsiella BLEE sensible a carbapenémicos y a nitrofurantoína.",
+    text:"En paciente estable que tolera vía oral, ¿cuál es la mejor opción de desescalada dirigida?",
+    opts:["Amoxicilina-clavulánico","Ciprofloxacino empírico","Según antibiograma; los carbapenémicos suelen ser de elección en BLEE, evaluando alternativas orales validadas","Nitrofurantoína, ideal para pielonefritis"],
+    correct:2, just:"En BLEE los carbapenémicos son de elección; la nitrofurantoína NO alcanza concentraciones tisulares renales y no sirve para pielonefritis. La desescalada oral se basa en antibiograma." },
+  { topic:"Dispositivos / EI", vignette:"Varón de 45 años, usuario de drogas IV, fiebre de 10 días, soplo tricuspídeo nuevo, hemocultivos positivos para S. aureus, vegetación tricuspídea de 12 mm.",
+    text:"¿Cuál es la conducta inicial más apropiada?",
+    opts:["Cirugía inmediata por vegetación >10 mm","Tratamiento antibiótico dirigido y monitorización; cirugía solo ante indicaciones específicas","Anticoagulación plena","Observación sin antibiótico hasta nuevo hemocultivo"],
+    correct:1, just:"La EI derecha por SAMR en usuario de drogas IV se maneja médicamente. La cirugía se reserva para falla del tratamiento, vegetaciones muy grandes con embolismo o IC (ESC 2023)." },
+  { topic:"Dispositivos / EI", vignette:"Catéter venoso central, fiebre, hemocultivos periféricos y del catéter positivos para el mismo germen, tiempo diferencial de positividad >2 h.",
+    text:"¿Qué indica este hallazgo?",
+    opts:["Contaminación de la muestra","Infección del torrente sanguíneo asociada a catéter","Bacteriemia primaria no relacionada al catéter","Colonización sin significado clínico"],
+    correct:1, just:"Un tiempo diferencial de positividad >2 h (el hemocultivo del catéter positiviza antes que el periférico) confirma infección del torrente asociada a catéter (CLABSI)." },
+  { topic:"Dispositivos / EI", vignette:"Bacteriemia por S. aureus sin foco evidente.",
+    text:"¿Cuál es el estudio complementario obligatorio?",
+    opts:["Tomografía de tórax","Ecocardiograma","Punción lumbar","Colonoscopia"],
+    correct:1, just:"Toda bacteriemia por S. aureus obliga a ecocardiograma (idealmente transesofágico) para descartar endocarditis por el alto riesgo de siembra endovascular." },
+  { topic:"Profilaxis / Stewardship", vignette:"Programa de optimización de antibióticos. Se busca medir la exposición antibiótica.",
+    text:"¿Qué métrica se usa en antimicrobial stewardship?",
+    opts:["Días de terapia (DOT)","Número de camas ocupadas","Índice de Charlson","Escala APACHE II"],
+    correct:0, just:"Los días de terapia (DOT) y la dosis diaria definida (DDD) son las métricas estándar para cuantificar consumo antibiótico en stewardship." },
+  { topic:"Profilaxis / Stewardship", vignette:"Cirugía limpia-contaminada. Se administró cefazolina profiláctica al inducir anestesia.",
+    text:"¿Cuál es la duración correcta de la profilaxis quirúrgica en la mayoría de casos?",
+    opts:["Dosis única perioperatoria (o hasta 24 h según procedimiento)","5 días postoperatorios","Hasta el retiro de drenajes","10 días para asegurar cobertura"],
+    correct:0, just:"La profilaxis quirúrgica debe ser dosis única perioperatoria, extendida máximo 24 h en casos seleccionados. Prolongarla no reduce infección y aumenta resistencia y C. difficile." },
+  { topic:"Brucelosis / FOD", vignette:"Mujer de 55 años, agricultora rural de Cochabamba, fiebre de 3 semanas, sudoración nocturna, hepatoesplenomegalia y bicitopenia. PPD negativa.",
+    text:"En el contexto boliviano, ¿qué diagnósticos deben excluirse antes de asumir malignidad?",
+    opts:["Solo linfoma","Leishmaniasis visceral e histoplasmosis diseminada","Artritis reumatoide","Enfermedad de Still exclusivamente"],
+    correct:1, just:"En zona rural andina, la leishmaniasis visceral y la histoplasmosis diseminada producen fiebre + hepatoesplenomegalia + bicitopenia, idéntica a linfoma. Anclar en malignidad sin excluirlas es sesgo de representatividad potencialmente fatal." },
+  { topic:"Brucelosis / FOD", vignette:"Varón de 38 años, criador de ganado, fiebre ondulante, sudoración, artralgias y sacroileítis. Rosa de Bengala positiva.",
+    text:"¿Cuál es el tratamiento de elección para brucelosis no complicada?",
+    opts:["Monoterapia con ceftriaxona","Doxiciclina más rifampicina (o estreptomicina) por 6 semanas","Azitromicina 5 días","Fluconazol 2 semanas"],
+    correct:1, just:"La brucelosis requiere terapia combinada prolongada: doxiciclina + rifampicina o doxiciclina + estreptomicina/gentamicina, mínimo 6 semanas, para reducir recaídas (OMS)." },
+  { topic:"Brucelosis / FOD", vignette:"Paciente VIH con CD4 30, cefalea y fiebre. LCR con tinta china positiva y antígeno criptocócico positivo, presión de apertura 32 cmH2O.",
+    text:"Además del antifúngico, ¿qué medida es prioritaria?",
+    opts:["Iniciar TARV en las primeras 48 h","Punciones lumbares evacuadoras seriadas para manejar la presión intracraneal","Corticoides a dosis altas de rutina","Manitol profiláctico"],
+    correct:1, just:"En meningitis criptocócica, controlar la presión intracraneal (>25 cmH2O) con PL evacuadoras seriadas reduce mortalidad. El TARV se difiere 4-6 semanas para evitar IRIS." },
+  { topic:"C. difficile", vignette:"Paciente de 70 años con diarrea tras 10 días de ceftriaxona. PCR positiva para toxina de C. difficile, sin criterios de gravedad.",
+    text:"¿Cuál es el tratamiento de primera línea según guías vigentes?",
+    opts:["Metronidazol oral","Vancomicina oral o fidaxomicina","Ciprofloxacino oral","Loperamida sola"],
+    correct:1, just:"Desde IDSA 2021 el metronidazol dejó de ser primera línea. Se prefiere vancomicina oral o fidaxomicina, incluso en episodios no graves. Los antimotílicos están contraindicados." },
+  { topic:"C. difficile", vignette:"Paciente con C. difficile, ahora con distensión abdominal marcada, íleo, leucocitosis de 25.000 y lactato elevado.",
+    text:"¿Qué complicación se debe sospechar y qué conducta tomar?",
+    opts:["Colitis leve; continuar igual","Colitis fulminante; manejo intensivo y evaluación quirúrgica urgente","Síndrome de intestino irritable","Alta a domicilio"],
+    correct:1, just:"Íleo, distensión, leucocitosis marcada y lactato elevado indican colitis fulminante/megacolon tóxico. Requiere vancomicina oral en dosis altas + metronidazol IV y valorar colectomía urgente." },
+  { topic:"VIH", vignette:"Nuevo diagnóstico de VIH, CD4 200, sin infección oportunista activa del SNC.",
+    text:"¿Cuál es la recomendación actual sobre el inicio de TARV?",
+    opts:["Diferir TARV hasta CD4 <100","Iniciar TARV lo antes posible","Iniciar solo si aparece infección oportunista","Esperar 6 meses de seguimiento"],
+    correct:1, just:"Se recomienda iniciar TARV lo antes posible tras el diagnóstico, salvo excepciones como meningitis criptocócica o TBC meníngea, donde se difiere para evitar IRIS." },
+  { topic:"VIH", vignette:"Paciente VIH con CD4 15. Se busca prevenir la infección oportunista más frecuente.",
+    text:"¿Cuál es la profilaxis primaria indicada?",
+    opts:["Trimetoprim-sulfametoxazol contra Pneumocystis jirovecii","Fluconazol contra Candida","Aciclovir contra herpes","Isoniazida universal sin evaluación"],
+    correct:0, just:"Con CD4 <200 se indica trimetoprim-sulfametoxazol contra Pneumocystis jirovecii (y cubre toxoplasma con CD4<100). Es la profilaxis primaria estándar en VIH avanzado." }
+];
+
+// ═══ BANCO SCT (5) ════════════════════════════════════════════════════════════
+// scale: -2..+2 ; consensus = moda del panel de expertos ; dist = distribución simulada verosímil
+const SCT = [
+  { topic:"SCT · Sepsis / Stewardship",
+    hipotesis:"Estás evaluando a un paciente con sepsis de foco urinario y consideras iniciar un carbapenémico empírico de amplio espectro.",
+    hallazgo:"Revisas el expediente y encuentras que hace 2 semanas tuvo una ITU por E. coli sensible a cefalosporinas, sin factores de riesgo para BLEE.",
+    pregunta:"¿Cómo afecta este hallazgo a tu decisión de usar carbapenémico empírico?",
+    consensus:-1, dist:{"-2":10,"-1":55,"0":25,"1":8,"2":2},
+    just:"El antecedente reciente de un germen sensible sin factores de riesgo para BLEE reduce la probabilidad de que se requiera un carbapenémico empírico. Una cefalosporina dirigida sería razonable, reservando el carbapenémico. Sobreusar carbapenémicos presiona la ecología del servicio (stewardship)." },
+  { topic:"SCT · Endocarditis",
+    hipotesis:"Sospechas endocarditis infecciosa en un paciente con fiebre prolongada y un soplo nuevo.",
+    hallazgo:"El ecocardiograma transtorácico (ETT) es normal, sin vegetaciones visibles.",
+    pregunta:"¿Cómo afecta este hallazgo a tu hipótesis de endocarditis?",
+    consensus:0, dist:{"-2":3,"-1":30,"0":50,"1":12,"2":5},
+    just:"Un ETT normal NO descarta endocarditis: su sensibilidad es limitada (~60-70%), especialmente en válvulas protésicas o vegetaciones pequeñas. Si la sospecha clínica es alta, se requiere ecocardiograma transesofágico. El hallazgo no debe modificar sustancialmente la hipótesis." },
+  { topic:"SCT · VIH / Micosis",
+    hipotesis:"En un paciente VIH con CD4 muy bajo y cefalea subaguda, consideras meningitis criptocócica.",
+    hallazgo:"El antígeno criptocócico sérico (CrAg) resulta negativo.",
+    pregunta:"¿Cómo afecta este hallazgo a tu hipótesis de meningitis criptocócica?",
+    consensus:-1, dist:{"-2":20,"-1":50,"0":20,"1":8,"2":2},
+    just:"El CrAg sérico tiene alta sensibilidad (>99% en enfermedad diseminada), por lo que un resultado negativo hace considerablemente menos probable la criptococosis. No la excluye al 100% en formas localizadas, por eso el consenso es -1 y no -2." },
+  { topic:"SCT · C. difficile",
+    hipotesis:"En un paciente con diarrea reciente consideras infección activa por Clostridioides difficile.",
+    hallazgo:"La PCR para C. difficile es positiva, pero el paciente recibió lactulosa y tiene menos de 3 deposiciones no formadas al día.",
+    pregunta:"¿Cómo afecta este hallazgo a tu hipótesis de enfermedad activa por C. difficile?",
+    consensus:-1, dist:{"-2":8,"-1":52,"0":28,"1":9,"2":3},
+    just:"La PCR detecta el gen de la toxina, no distingue colonización de enfermedad. En un paciente con diarrea atribuible a laxantes y sin criterios clínicos de gravedad, una PCR positiva puede reflejar colonización. Tratar en ese contexto es sobrediagnóstico. El hallazgo hace menos probable la enfermedad activa." },
+  { topic:"SCT · Brucelosis / FOD",
+    hipotesis:"En un paciente con fiebre prolongada de zona rural consideras brucelosis.",
+    hallazgo:"Confirmas contacto directo con ganado y consumo habitual de queso fresco no pasteurizado.",
+    pregunta:"¿Cómo afecta este hallazgo a tu hipótesis de brucelosis?",
+    consensus:1, dist:{"-2":1,"-1":3,"0":14,"1":52,"2":30},
+    just:"La exposición ocupacional a ganado y el consumo de lácteos no pasteurizados son factores de riesgo epidemiológicos clásicos de brucelosis, que aumentan la probabilidad pre-test. Refuerza la hipótesis y justifica solicitar Rosa de Bengala + Wright + hemocultivo prolongado." }
+];
+
+const SCALE = [
+  {v:-2, label:"Mucho menos probable"},
+  {v:-1, label:"Menos probable"},
+  {v:0,  label:"Sin cambio"},
+  {v:1,  label:"Más probable"},
+  {v:2,  label:"Mucho más probable"}
+];
+
+// ═══ UTILIDADES ═══════════════════════════════════════════════════════════════
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function buildExam(){
+  // Barajar MCQ y sus opciones (recalculando índice correcto)
+  const mcq = shuffle(MCQ).map(q=>{
+    const correctText = q.opts[q.correct];
+    const shuffledOpts = shuffle(q.opts);
+    return { type:"MCQ", topic:q.topic, vignette:q.vignette, text:q.text,
+             opts:shuffledOpts, correct:shuffledOpts.indexOf(correctText), just:q.just };
+  });
+  // Barajar el orden de las SCT entre sí; la escala NO se baraja
+  const sct = shuffle(SCT).map(q=>({ type:"SCT", ...q }));
+  return mcq.concat(sct);   // MCQ primero, SCT al final
+}
+
+// ═══ ESTADO ═══════════════════════════════════════════════════════════════════
+let state = { name:"", grade:"", current:0, items:[], answers:[], timerId:null, timeLeft:TIME_LIMIT };
+const $ = id => document.getElementById(id);
+const screens = { reg:$('screen-reg'), exam:$('screen-exam'), result:$('screen-result'), review:$('screen-review') };
+function showScreen(name){ Object.values(screens).forEach(s=>s.classList.remove('active')); screens[name].classList.add('active'); window.scrollTo(0,0); }
+
+// ═══ REGISTRO ═════════════════════════════════════════════════════════════════
+document.querySelectorAll('.grade-opt').forEach(el=>{
+  el.addEventListener('click',()=>{ document.querySelectorAll('.grade-opt').forEach(o=>o.classList.remove('sel')); el.classList.add('sel'); state.grade=el.dataset.grade; validateReg(); });
+});
+$('inpName').addEventListener('input',e=>{ state.name=e.target.value.trim(); validateReg(); });
+function validateReg(){ $('btnStart').disabled = !(state.name.length>=3 && state.grade); }
+$('btnStart').addEventListener('click',()=>{
+  state.items = buildExam();
+  state.answers = new Array(state.items.length).fill(null);
+  state.current = 0;
+  state.timeLeft = TIME_LIMIT;
+  startTimer();
+  renderQuestion();
+  showScreen('exam');
+});
+
+// ═══ TEMPORIZADOR ═════════════════════════════════════════════════════════════
+function startTimer(){
+  $('timer').classList.add('show');
+  updateTimerDisplay();
+  state.timerId = setInterval(()=>{
+    state.timeLeft--;
+    updateTimerDisplay();
+    if(state.timeLeft<=60) $('timer').classList.add('warn');
+    if(state.timeLeft<=0){ stopTimer(); finishExam(true); }
+  },1000);
+}
+function stopTimer(){ if(state.timerId){ clearInterval(state.timerId); state.timerId=null; } $('timer').classList.remove('warn'); }
+function updateTimerDisplay(){
+  const m=Math.floor(state.timeLeft/60), s=state.timeLeft%60;
+  $('timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+// ═══ RENDER PREGUNTA ══════════════════════════════════════════════════════════
+function renderQuestion(){
+  const q=state.items[state.current]; const n=state.current;
+  $('qCounter').textContent=`Pregunta ${n+1} de ${state.items.length}`;
+  $('qTopic').textContent=q.topic;
+  $('qTopic').className = 'q-topic'+(q.type==='SCT'?' sct':'');
+  $('progressBar').style.width=(n/state.items.length*100)+'%';
+
+  if(q.type==='MCQ'){
+    $('qBody').innerHTML =
+      (q.vignette?`<div class="q-vignette">${q.vignette}</div>`:'') +
+      `<div class="q-text">${q.text}</div>` +
+      `<div class="opts">${q.opts.map((opt,i)=>{ const sel=state.answers[n]===i?'sel':''; return `<div class="opt ${sel}" data-i="${i}"><span class="opt-letter">${String.fromCharCode(65+i)}</span><span>${opt}</span></div>`; }).join('')}</div>`;
+    document.querySelectorAll('#qBody .opt').forEach(el=>{
+      el.addEventListener('click',()=>{ state.answers[n]=parseInt(el.dataset.i); document.querySelectorAll('#qBody .opt').forEach(o=>o.classList.remove('sel')); el.classList.add('sel'); updateNav(); });
+    });
+  } else {
+    $('qBody').innerHTML =
+      `<div class="sct-block">
+        <span class="lbl">Hipótesis</span><div class="val">${q.hipotesis}</div>
+        <span class="lbl">Nuevo hallazgo</span><div class="val">${q.hallazgo}</div>
+      </div>
+      <div class="q-text">${q.pregunta}</div>
+      <div class="sct-opts">${SCALE.map(s=>{ const sel=state.answers[n]===s.v?'sel':''; return `<div class="sct-opt ${sel}" data-v="${s.v}"><span class="sct-val">${s.v>0?'+':''}${s.v}</span><span>${s.label}</span></div>`; }).join('')}</div>`;
+    document.querySelectorAll('#qBody .sct-opt').forEach(el=>{
+      el.addEventListener('click',()=>{ state.answers[n]=parseInt(el.dataset.v); document.querySelectorAll('#qBody .sct-opt').forEach(o=>o.classList.remove('sel')); el.classList.add('sel'); updateNav(); });
+    });
+  }
+  $('btnPrev').style.visibility=n===0?'hidden':'visible';
+  updateNav();
+  const answered=state.answers.filter(a=>a!==null).length;
+  $('answeredNote').textContent=`Respondidas: ${answered} de ${state.items.length}`;
+}
+function updateNav(){ $('btnNext').textContent=(state.current===state.items.length-1)?'Finalizar':'Siguiente'; }
+
+$('btnNext').addEventListener('click',()=>{
+  if(state.current<state.items.length-1){ state.current++; renderQuestion(); }
+  else { const pending=state.answers.map((a,i)=>a===null?i:null).filter(x=>x!==null); if(pending.length>0){ openMap(true); } else finishExam(false); }
+});
+$('btnPrev').addEventListener('click',()=>{ if(state.current>0){ state.current--; renderQuestion(); } });
+
+// ═══ MAPA ═════════════════════════════════════════════════════════════════════
+$('btnShowMap').addEventListener('click',()=>openMap(false));
+function openMap(fromFinish){
+  const pending=state.answers.map((a,i)=>a===null?i:null).filter(x=>x!==null);
+  $('mapTitle').textContent=fromFinish?'Faltan preguntas por responder':'Mapa de preguntas';
+  $('mapSub').textContent=pending.length>0?`Tienes ${pending.length} pregunta(s) sin responder. Toca una para ir a ella.`:'Todas las preguntas están respondidas.';
+  const grid=$('navGrid');
+  grid.innerHTML=state.items.map((q,i)=>{ const cls=state.answers[i]!==null?'answered':'pending'; const cur=i===state.current?'current':''; const sct=q.type==='SCT'?'sct-cell':''; return `<div class="nav-cell ${cls} ${cur} ${sct}" data-i="${i}">${i+1}</div>`; }).join('');
+  grid.querySelectorAll('.nav-cell').forEach(c=>{ c.addEventListener('click',()=>{ state.current=parseInt(c.dataset.i); closeMap(); renderQuestion(); }); });
+  const jb=$('btnJumpFirstPending');
+  if(pending.length>0){ jb.style.display='block'; jb.onclick=()=>{ state.current=pending[0]; closeMap(); renderQuestion(); }; } else jb.style.display='none';
+  $('mapModal').classList.add('show');
+}
+function closeMap(){ $('mapModal').classList.remove('show'); }
+$('btnCloseMap').addEventListener('click',closeMap);
+$('btnFinishAnyway').addEventListener('click',()=>{ closeMap(); finishExam(false); });
+
+// ═══ SCORING ══════════════════════════════════════════════════════════════════
+function sctPoints(ans, consensus){
+  if(ans===null) return 0;
+  const d=Math.abs(ans-consensus);
+  if(d===0) return 2; if(d===1) return 1; return 0;
+}
+
+function finishExam(byTimeout){
+  stopTimer();
+  let mcqCorrect=0, mcqTotal=0, sctPts=0, sctMax=0;
+  state.items.forEach((q,i)=>{
+    if(q.type==='MCQ'){ mcqTotal++; if(state.answers[i]===q.correct) mcqCorrect++; }
+    else { sctMax+=2; sctPts+=sctPoints(state.answers[i], q.consensus); }
+  });
+  const totalPts = mcqCorrect + sctPts;
+  const maxPts = mcqTotal + sctMax;
+  const pct = Math.round(totalPts/maxPts*100);
+  const passed = pct>=PASS_PCT;
+
+  $('progressBar').style.width='100%';
+  $('scoreBig').textContent=pct+'%'; $('scoreBig').style.color=passed?'var(--green)':'var(--red)';
+  $('scoreStatus').textContent=passed?'✓ APROBADO':'✗ REPROBADO'; $('scoreStatus').style.color=passed?'var(--green)':'var(--red)';
+  $('scoreDetail').textContent=(byTimeout?'⏱ Tiempo agotado · ':'')+`${totalPts} de ${maxPts} puntos`;
+  $('rName').textContent=state.name; $('rGrade').textContent=state.grade;
+  $('rDate').textContent=new Date().toLocaleDateString('es-BO',{day:'2-digit',month:'2-digit',year:'numeric'});
+  $('rMcq').textContent=`${mcqCorrect}/${mcqTotal}`;
+  $('rSct').textContent=`${sctPts}/${sctMax}`;
+  $('rTotal').textContent=`${totalPts}/${maxPts} (${pct}%)`;
+
+  const topics={};
+  state.items.forEach((q,i)=>{
+    const key=q.topic.replace('SCT · ','');
+    if(!topics[key]) topics[key]={got:0,max:0};
+    if(q.type==='MCQ'){ topics[key].max+=1; if(state.answers[i]===q.correct) topics[key].got+=1; }
+    else { topics[key].max+=2; topics[key].got+=sctPoints(state.answers[i],q.consensus); }
+  });
+  $('topicBreakdown').innerHTML=Object.entries(topics).map(([t,d])=>{ const p=Math.round(d.got/d.max*100); const color=p>=60?'var(--green)':'var(--red)'; return `<div class="topic-bar"><div class="topic-bar-label"><span>${t}</span><span>${d.got}/${d.max}</span></div><div class="topic-bar-track"><div class="topic-bar-fill" style="width:${p}%;background:${color}"></div></div></div>`; }).join('');
+
+  state.result={mcqCorrect,mcqTotal,sctPts,sctMax,totalPts,maxPts,pct,passed,byTimeout};
+  showScreen('result');
+}
+
+// ═══ REVISIÓN ═════════════════════════════════════════════════════════════════
+$('btnReview').addEventListener('click',renderReview);
+$('btnBackResult').addEventListener('click',()=>showScreen('result'));
+function renderReview(){
+  const r=state.result;
+  $('revSub').textContent=`${state.name} · ${state.grade} · MCQ ${r.mcqCorrect}/${r.mcqTotal} · SCT ${r.sctPts}/${r.sctMax} · Total ${r.pct}%`;
+  $('reviewList').innerHTML=state.items.map((q,i)=>{
+    const ans=state.answers[i];
+    if(q.type==='MCQ'){
+      const ok=ans===q.correct;
+      const optsHtml=q.opts.map((opt,j)=>{ let cls='neutral'; if(j===q.correct)cls='correct'; else if(j===ans)cls='chosen-wrong'; const mark=j===q.correct?' ✓':(j===ans?' ✗':''); return `<div class="rev-opt ${cls}"><span class="l">${String.fromCharCode(65+j)}</span><span>${opt}${mark}</span></div>`; }).join('');
+      const ansTxt=ans===null?'Sin responder':String.fromCharCode(65+ans);
+      return `<div class="rev-item ${ok?'ok':'bad'}"><div class="rev-head"><span class="rev-num">Pregunta ${i+1} · MCQ</span><span class="rev-badge ${ok?'ok':'bad'}">${ok?'CORRECTA':'INCORRECTA'}</span></div><div class="rev-topic">${q.topic}</div>${q.vignette?`<div class="q-vignette" style="margin-bottom:10px;font-size:13px;">${q.vignette}</div>`:''}<div class="rev-q">${q.text}</div>${optsHtml}<div class="rev-opt neutral" style="padding:4px 12px;font-size:12px;">Tu respuesta: <b>&nbsp;${ansTxt}</b></div><div class="rev-just"><b>Fundamento:</b> ${q.just}</div></div>`;
+    } else {
+      const pts=sctPoints(ans,q.consensus);
+      const cls=pts===2?'ok':pts===1?'partial':'bad';
+      const badge=pts===2?'CONSENSO (2 pts)':pts===1?'ADYACENTE (1 pt)':'LEJANO (0 pts)';
+      const scaleHtml=SCALE.map(s=>{ let c='sc'; if(s.v===q.consensus)c+=' consensus'; if(s.v===ans)c+=' chosen'; return `<div class="${c}">${s.v>0?'+':''}${s.v}</div>`; }).join('');
+      const ansTxt=ans===null?'Sin responder':(ans>0?'+':'')+ans;
+      return `<div class="rev-item ${cls}"><div class="rev-head"><span class="rev-num">Pregunta ${i+1} · SCT</span><span class="rev-badge ${cls}">${badge}</span></div><div class="rev-topic">${q.topic}</div><div class="sct-block" style="margin-bottom:10px;"><span class="lbl">Hipótesis</span><div class="val">${q.hipotesis}</div><span class="lbl">Nuevo hallazgo</span><div class="val">${q.hallazgo}</div></div><div class="rev-q">${q.pregunta}</div><div class="sct-scale-mini">${scaleHtml}</div><div class="rev-opt neutral" style="padding:4px 12px;font-size:12px;">Tu respuesta: <b>&nbsp;${ansTxt}</b> · Consenso del panel: <b>&nbsp;${q.consensus>0?'+':''}${q.consensus}</b></div><div class="rev-just"><b>Fundamento:</b> ${q.just}</div></div>`;
+    }
+  }).join('');
+  showScreen('review');
+}
+
+// ═══ RESTART ══════════════════════════════════════════════════════════════════
+$('btnRestart').addEventListener('click',()=>{
+  stopTimer();
+  state={ name:"", grade:"", current:0, items:[], answers:[], timerId:null, timeLeft:TIME_LIMIT };
+  $('inpName').value=''; document.querySelectorAll('.grade-opt').forEach(o=>o.classList.remove('sel'));
+  $('btnStart').disabled=true; $('progressBar').style.width='0%';
+  $('timer').classList.remove('show','warn'); $('timer').textContent='15:00';
+  showScreen('reg');
+});
+
+// ═══ PDF ══════════════════════════════════════════════════════════════════════
+$('btnPdf').addEventListener('click',generatePDF);
+$('btnPdf2').addEventListener('click',generatePDF);
+function generatePDF(){
+  const { jsPDF }=window.jspdf;
+  const doc=new jsPDF({unit:'pt',format:'letter'});
+  const W=doc.internal.pageSize.getWidth(); const M=50; let y=M;
+  const DARK=[31,56,100],BLUE=[46,117,182],GREEN=[46,125,50],RED=[198,40,40],AMB=[198,89,17],PUR=[112,48,160],GRAY=[120,120,120];
+  const r=state.result;
+
+  doc.setFillColor(...DARK); doc.rect(0,0,W,70,'F');
+  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(15);
+  doc.text('EXAMEN DE INFECTOLOGÍA',M,32);
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  doc.text('Hospital Belga — Residencia de Medicina Interna',M,50);
+  doc.setFontSize(9); doc.text('Jefatura de Residentes y Enseñanza',M,63); y=95;
+
+  doc.setTextColor(...DARK); doc.setFont('helvetica','bold'); doc.setFontSize(11);
+  doc.text('Datos del evaluado',M,y); y+=8;
+  doc.setDrawColor(...BLUE); doc.setLineWidth(1); doc.line(M,y,W-M,y); y+=18;
+  doc.setFontSize(10);
+  const info=[['Residente:',state.name],['Grado académico:',state.grade],['Tema:','Módulo Infectología — Evaluación sumativa'],['Formato:','20 MCQ + 5 SCT · límite 15 min'+(r.byTimeout?' (tiempo agotado)':'')],['Fecha:',new Date().toLocaleDateString('es-BO',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+new Date().toLocaleTimeString('es-BO',{hour:'2-digit',minute:'2-digit'})]];
+  info.forEach(([k,v])=>{ doc.setFont('helvetica','bold'); doc.setTextColor(...DARK); doc.text(k,M,y); doc.setFont('helvetica','normal'); doc.setTextColor(60,60,60); doc.text(String(v),M+130,y); y+=17; });
+  y+=10;
+
+  const passed=r.passed; const sc=passed?GREEN:RED;
+  doc.setFillColor(passed?232:255,passed?245:235,passed?233:238);
+  doc.roundedRect(M,y,W-2*M,80,8,8,'F');
+  doc.setTextColor(...sc); doc.setFont('helvetica','bold'); doc.setFontSize(34);
+  doc.text(r.pct+'%',W/2,y+36,{align:'center'});
+  doc.setFontSize(13); doc.text(passed?'APROBADO':'REPROBADO',W/2,y+56,{align:'center'});
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(90,90,90);
+  doc.text(`MCQ: ${r.mcqCorrect}/${r.mcqTotal}   ·   SCT: ${r.sctPts}/${r.sctMax}   ·   Total: ${r.totalPts}/${r.maxPts} pts`,W/2,y+72,{align:'center'});
+  y+=100;
+
+  // Tabla resumen
+  doc.setTextColor(...DARK); doc.setFont('helvetica','bold'); doc.setFontSize(11);
+  doc.text('Resumen por pregunta',M,y); y+=6;
+  doc.setDrawColor(...BLUE); doc.line(M,y,W-M,y); y+=14;
+  const cols=[M,M+30,M+70,M+250,M+370];
+  doc.setFillColor(...DARK); doc.rect(M,y-10,W-2*M,18,'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(8); doc.setFont('helvetica','bold');
+  doc.text('#',cols[0]+3,y+2); doc.text('Tipo',cols[1]+3,y+2); doc.text('Tema',cols[2]+3,y+2); doc.text('Respuesta',cols[3]+3,y+2); doc.text('Clave/Pts',cols[4]+3,y+2); y+=16;
+  doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
+  state.items.forEach((q,i)=>{
+    if(y>720){ doc.addPage(); y=M; }
+    if(i%2===0){ doc.setFillColor(240,244,248); doc.rect(M,y-9,W-2*M,16,'F'); }
+    doc.setTextColor(60,60,60); doc.text(String(i+1),cols[0]+3,y+2); doc.text(q.type,cols[1]+3,y+2);
+    doc.text(q.topic.replace('SCT · ','').substring(0,22),cols[2]+3,y+2);
+    if(q.type==='MCQ'){
+      const ai=state.answers[i]; const aL=ai===null?'—':String.fromCharCode(65+ai); const ok=ai===q.correct;
+      doc.setTextColor(...(ok?GREEN:RED)); doc.text(aL+(ok?' ✓':' ✗'),cols[3]+3,y+2);
+      doc.setTextColor(...GREEN); doc.text(String.fromCharCode(65+q.correct)+' (1p)',cols[4]+3,y+2);
+    } else {
+      const ai=state.answers[i]; const pts=sctPoints(ai,q.consensus);
+      const aTxt=ai===null?'—':(ai>0?'+':'')+ai;
+      const col=pts===2?GREEN:pts===1?AMB:RED;
+      doc.setTextColor(...col); doc.text(aTxt,cols[3]+3,y+2);
+      doc.setTextColor(...PUR); doc.text(`cons ${q.consensus>0?'+':''}${q.consensus} (${pts}p)`,cols[4]+3,y+2);
+    }
+    y+=16;
+  });
+
+  // Revisión fundamentada
+  doc.addPage(); y=M;
+  doc.setTextColor(...DARK); doc.setFont('helvetica','bold'); doc.setFontSize(13);
+  doc.text('Revisión de respuestas fundamentadas',M,y); y+=8;
+  doc.setDrawColor(...BLUE); doc.line(M,y,W-M,y); y+=18;
+  state.items.forEach((q,i)=>{
+    const ai=state.answers[i];
+    let head, needLines=[], corrLine, ansLine, ptsCol;
+    if(q.type==='MCQ'){
+      const ok=ai===q.correct;
+      head=`Pregunta ${i+1} · MCQ (${q.topic}) — ${ok?'CORRECTA':'INCORRECTA'}`;
+      ptsCol=ok?GREEN:RED;
+      needLines=doc.splitTextToSize(q.text,W-2*M);
+      corrLine=doc.splitTextToSize(`Correcta: ${String.fromCharCode(65+q.correct)}) ${q.opts[q.correct]}`,W-2*M);
+      ansLine=`Tu respuesta: ${ai===null?'Sin responder':String.fromCharCode(65+ai)}`;
+    } else {
+      const pts=sctPoints(ai,q.consensus);
+      head=`Pregunta ${i+1} · SCT (${q.topic.replace('SCT · ','')}) — ${pts} pts`;
+      ptsCol=pts===2?GREEN:pts===1?AMB:RED;
+      needLines=doc.splitTextToSize(`${q.hipotesis} Hallazgo: ${q.hallazgo} ${q.pregunta}`,W-2*M);
+      corrLine=doc.splitTextToSize(`Consenso del panel: ${q.consensus>0?'+':''}${q.consensus} (${SCALE.find(s=>s.v===q.consensus).label})`,W-2*M);
+      ansLine=`Tu respuesta: ${ai===null?'Sin responder':(ai>0?'+':'')+ai}`;
+    }
+    const justLines=doc.splitTextToSize('Fundamento: '+q.just,W-2*M);
+    const needed=14+needLines.length*10+corrLine.length*11+14+justLines.length*10+22;
+    if(y+needed>760){ doc.addPage(); y=M; }
+    doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(...ptsCol);
+    doc.text(head,M,y); y+=13;
+    doc.setTextColor(50,50,50); doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+    needLines.forEach(l=>{ doc.text(l,M,y); y+=10; });
+    doc.setFont('helvetica','bold'); doc.setTextColor(...GREEN);
+    corrLine.forEach(l=>{ doc.text(l,M,y); y+=11; });
+    doc.setTextColor(...ptsCol); doc.setFont('helvetica','normal');
+    doc.text(ansLine,M,y); y+=12;
+    doc.setTextColor(70,70,70); doc.setFontSize(8);
+    justLines.forEach(l=>{ doc.text(l,M,y); y+=10; });
+    y+=8; doc.setDrawColor(220,220,220); doc.setLineWidth(0.5); doc.line(M,y,W-M,y); y+=12;
+  });
+
+  // Firmas
+  if(y>640){ doc.addPage(); y=M; } else y+=20;
+  doc.setDrawColor(...BLUE); doc.setLineWidth(1); doc.line(M,y,W-M,y); y+=40;
+  const colW=(W-2*M)/2;
+  doc.setDrawColor(80,80,80); doc.setLineWidth(0.8);
+  doc.line(M+10,y,M+colW-20,y); doc.line(M+colW+20,y,W-M-10,y); y+=14;
+  doc.setTextColor(...DARK); doc.setFont('helvetica','bold'); doc.setFontSize(10);
+  doc.text(state.name,M+colW/2-10,y,{align:'center'});
+  doc.text('Dr. Luis Rodríguez',M+colW+colW/2,y,{align:'center'}); y+=13;
+  doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(90,90,90);
+  doc.text('Firma del residente ('+state.grade+')',M+colW/2-10,y,{align:'center'});
+  doc.text('Jefe de Residentes y Enseñanza',M+colW+colW/2,y,{align:'center'}); y+=12;
+  doc.setFontSize(8); doc.setTextColor(...GRAY);
+  doc.text('Hospital Belga — Cochabamba, Bolivia',M+colW+colW/2,y,{align:'center'});
+
+  const ph=doc.internal.pageSize.getHeight();
+  doc.setDrawColor(...BLUE); doc.setLineWidth(0.5); doc.line(M,ph-40,W-M,ph-40);
+  doc.setFontSize(7.5); doc.setTextColor(...GRAY);
+  doc.text('Documento generado automáticamente · Examen de Infectología · Residencia de Medicina Interna · Hospital Belga',W/2,ph-28,{align:'center'});
+
+  const safe=state.name.replace(/[^a-z0-9]/gi,'_');
+  doc.save(`Examen_Infectologia_${safe}_${state.grade}.pdf`);
+}
+</script>
+</body>
+</html>
